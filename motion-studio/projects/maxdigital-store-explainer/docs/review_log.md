@@ -37,3 +37,17 @@ render. Nobody has listened yet.
 ## v5 (music only)
 audio_qa: -14.0 LUFS, true peak -1.5 dBTP, no dropouts, low-mid warning on 9 half-seconds (12 in v4). Same picture as v4.
 Joins: 120 ms at 18.79 s (under the brand flash and impact), 30 ms bar repeat on a downbeat. Nobody has listened yet.
+
+## v6 (new model: employee to self-employed with AI), 2026-11-30
+Round 1 (stills at 22 beats): Hebrew renders right to left correctly; the 9,000 ₪ payoff showed for only ~1 s before a
+whip cut; the 0 ₪ card left the lower half empty; the "בלי עלות" pill sat badly. Scores: hook 8, readability 8, motion 8,
+continuity 8, pacing 7, composition 7, brand 9, sound n/a, message with sound off 8.
+Fixes: the payoff lands on "בדוגמה הזאת" (2.2 s on screen) and that cut is now a hard cut; the 0 ₪ card moved to the
+centre-left at mid height; the pill moved beside the first CTA line.
+Round 2 (14 stills): fixes hold; one more overlap (pill vs. headline) fixed before render. Scores: hook 8, readability 8,
+motion 8, continuity 8, pacing 8, composition 8, brand 9, sound 8 (measured), message with sound off 8.
+Checks: seekcheck PASS (24 revisits, every 0.1 s); audio_qa -14.0 LUFS (muxed -14.1), true peak -1.4 dB, no dropouts,
+music 16.9 dB under the voice while it speaks, low-mid warning on 5 one-second windows (the Eagle baritone, as in v3-v5).
+Render: 30 fps, 2 subframes (as v1-v5), 4 segments, 2,211 frames, 73.69 s; seams at 18.5, 37, 55.5 s checked frame by frame.
+Known: 7.4-8.8 s is a quiet beat (headline only before the 0 ₪ card lands); nobody has listened; a native Hebrew speaker
+should check the voice.

@@ -72,3 +72,34 @@ hearing match 0.89), pauses over 340 ms trimmed, speed 1.07, 59.4 s voice, 62 s 
   (from the downbeat at 55.61 s) play from 0.00 s; at the brand reveal (18.79 s) a 120 ms crossfade lands on the drop
   (48.92 s) under the brand flash and impact; one bar (75.60 to 77.83 s) is repeated on the downbeat so the track's own
   resolved ending falls on the end card. Picture unchanged from v4; mix audio/v4/mix_growth.py.
+
+## v6 (2026-11-30), owner: "recreate the explainer, MaxDigital changed its model (not only online stores)"
+New model (maxdigital.co.il, captured 2026-11-30, Firecrawl): "משכיר לעצמאי בעידן ה-AI". Two tracks: a business that sells
+AI-made marketing services to local businesses, or an online store. Owner's intake answers: services first, store as an
+option; use the site's 500 -> 9,000 ₪ example, labelled; 16:9, about 60-75 s; keep the v5 style.
+
+| Decision | Choice |
+|---|---|
+| Person | singular "אתה" (the new site speaks to "אתה") |
+| Script | audio/v6/script_warm.txt, 187 words, he_lint PASS, 14 lines: team then -> AI now -> knowing AI is not earning -> the clinic example -> the math -> store option -> brand -> three pillars -> learn -> safety net -> no experience -> free 90-day plan |
+| Voice, first pass | Brandify Eagle, eleven_v3, dramatic tags ([serious], [excited], [sincere]): 2 takes, 91 s. Owner: "too dramatic; more human, close, energetic and warm" |
+| Voice, final | Same voice, friendly tags ([friendly], [upbeat], [warm], [conversational]), fewer pause commas. 4 takes (eleven_v4 x2, eleven_v3 x2). Chosen: eleven_v4 take w4b, best hearing match (0.93), fewest long pauses, narrowest pitch swing (18.1 semitones, the least dramatic). Pauses over 300 ms trimmed (hook 200 ms), speed 1.10: 71.3 s voice, 73.7 s film |
+| Images | Real from maxdigital.co.il: hero (laptop by the sea), team photo, 6 store screenshots (Balmor, LUMA, BeardAwake, HUSH, VEYRA, Lymphelle), shown with the site's own caption "צילומי מסך אמיתיים מחנויות שהצוות שלנו בנה במסלול החנויות". New on Higgsfield (GPT Image 2.6): a street clinic, its website on a laptop, an ad photo; "Flow Physio" is an invented example name, the clinic frames carry "דוגמה להמחשה" |
+| Music | audio/v6/build_music.py from the v4 ElevenLabs track: uplifting bars loop from 0 s, the track's drop lands on the brand (39.2 s), 4 bars removed so its ending lands on the end card. Nothing new generated |
+| Engine | canvas engine, v5 primitives and camera; 13 scenes; signature device kept (UI draws as a sky outline, then fills) |
+
+### Every claim and number on screen, with its source (maxdigital.co.il, captured 2026-11-30)
+| On screen | Site wording |
+|---|---|
+| 3,000 ₪ בחודש; 500 ₪ בפרסום; 10 מתעניינים; לקוח 1 ל-3 חודשים; 9,000 ₪ הכנסות | "המתמטיקה הפשוטה": 50 ₪ למתעניין, 500 ₪ = 10 מתעניינים, 3,000 ₪ בחודש למשך 3 חודשים, 9,000 ₪ הכנסות בדוגמה |
+| "דוגמה להמחשה בלבד · הכנסות לפני הוצאות, לא רווח ולא תחזית" | "תרחיש להמחשה ... ההכנסות אינן רווח"; "המספרים הם דוגמה בלבד למחזור מכירות לפני הוצאות, ולא תחזית הכנסה" |
+| הצוות בונה את האתר או החנות; עושים איתך, קמפיין ראשון בפגישה אישית; AI חוסך לך עבודה, הוראות מוכנות בכל שלב | "אנחנו בונים עבורך", "אנחנו עושים איתך ... מקימים את הקמפיין הראשון שלך בפגישה אישית", "AI חוסך לך עבודה ... הוראות מוכנות" |
+| שמונת שלבי השינוי (8 titles) | the site's 8 stage titles, word for word |
+| ממשיכים לעבוד איתך, בלי תשלום נוסף על השירות; 45 יום להקמת העסק; 90 יום של עבודה על השגת לקוחות; *בכפוף לתנאים שיוגדרו מראש. אין הבטחת הכנסה או רווח. | the guarantee block: "45 יום להקמת העסק", "90 יום של עבודה על השגת לקוחות", "תקבל עבודה נוספת עם הצוות ללא תשלום נוסף על השירות", "*התחייבויות בכפוף לתנאים שיוגדרו מראש ... אין הבטחת הכנסה או רווח" |
+| בלי ניסיון; במקביל לעבודה | "אפשר להתחיל ללא ניסיון", "אפשר להתחיל במקביל לעבודה" |
+| תוכנית אישית ל-90 הימים הראשונים; חודש 1 בוחרים ומתכננים / חודש 2 בונים / חודש 3 יוצאים לשוק; "דוגמה למבנה התוכנית"; פגישת MAX 90 · ללא עלות למועמדים מתאימים | the MAX 90 block and its example plan ("דוגמה למבנה התוכנית, לא תוכנית של לקוח אמיתי"); "ללא עלות למועמדים מתאימים" |
+| "הוראה מוכנה ל-AI · שלב 5" prompt card ("כתוב לי 3 מודעות לקליניקה...") | illustration of "הוראות מוכנות ל-AI" written for the film; not a real product screen |
+
+### Open
+- Nobody has listened to the v6 mix; a native Hebrew speaker should check the voice.
+- audio_qa: low-mid build-up warning at 5 one-second windows (voice body); loudness, peak, dropouts and the voice-over-music gap pass.
