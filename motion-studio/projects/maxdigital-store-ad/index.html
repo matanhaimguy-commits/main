@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>MaxDigital: חנות שופיפיי שמוכרת בחו"ל (מודעה 16:9)</title>
+<style>
+@font-face { font-family: "Heebo"; font-weight: 400; src: url(assets/fonts/heebo-hebrew-400-normal.woff2); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 500; src: url(assets/fonts/heebo-hebrew-500-normal.woff2); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 700; src: url(assets/fonts/heebo-hebrew-700-normal.woff2); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 800; src: url(assets/fonts/heebo-hebrew-800-normal.woff2); unicode-range: U+0590-05FF, U+FB1D-FB4F; }
+@font-face { font-family: "Heebo"; font-weight: 500; src: url(assets/fonts/heebo-latin-500-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027, U+2605; }
+@font-face { font-family: "Heebo"; font-weight: 700; src: url(assets/fonts/heebo-latin-700-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027, U+2605; }
+@font-face { font-family: "Heebo"; font-weight: 800; src: url(assets/fonts/heebo-latin-800-normal.woff2); unicode-range: U+0000-00FF, U+2010-2027, U+2605; }
+html, body { margin: 0; background: #00172E; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script type="module">
+// MaxDigital store-track ad (owner's script, 2026-12-16), 16:9 (owner: landscape). Brandify Eagle, warm read.
+// Signature device from the explainer: UI draws as a sky outline, then fills. Clock: audio/words.js (word indices).
+import { spring, clamp } from '../../lib/motion.js';
+import WORDS from './audio/words.js';
+
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const W = 1920, H = 1080;
+const C = {
+  navy: '#00172E', deep: '#1D2088', sky: '#00A4F0', ice: '#7DCEF4', white: '#FFFFFF', mist: '#A9BED3',
+  dim: '#5B7590', panel: '#0A2A4A', panel2: '#0E3459', grey: '#3B4D60', ink: '#0B1F33',
+};
+const F = (w, s) => `${w} ${s}px Heebo`;
+const TYPE = [190, 26], POP = [320, 19], SOFT = [90, 19], SNAP = [420, 30];
+const sp = (t, t0, [k, d] = TYPE) => spring(t - t0, k, d);
+const mix = (a, b, p) => a + (b - a) * p;
+const smooth = (x) => { x = clamp(x); return x * x * x * (x * (x * 6 - 15) + 10); };
+const ramp = (t, t0, dur) => smooth((t - t0) / dur);
+const NS = (i) => WORDS.words[i].s, NE = (i) => WORDS.words[i].e;
+const VO_END = WORDS.words[WORDS.words.length - 1].e;
+const T_END = VO_END + 2.6;
+
+// ---------- primitives ----------
+function rr(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2); ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r); ctx.closePath();
+}
+function dbox(x, y, w, h, r, pDraw, pFill, fill = C.panel, stroke = C.sky, lw = 3) {
+  if (pDraw <= 0) return;
+  const per = 2 * (w + h);
+  if (pFill > 0) { rr(x, y, w, h, r); ctx.save(); ctx.globalAlpha *= clamp(pFill); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); }
+  rr(x, y, w, h, r); ctx.save(); ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.lineJoin = 'round';
+  if (pDraw < 1) ctx.setLineDash([per * pDraw, per]);
+  ctx.globalAlpha *= mix(1, 0.55, clamp(pFill)); ctx.stroke(); ctx.restore();
+}
+function dline(pts, p, color = C.sky, lw = 4) {
+  if (p <= 0) return;
+  let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) ctx.lineTo(...pts[i]);
+  ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (p < 1) ctx.setLineDash([len * p, len]); ctx.stroke(); ctx.restore();
+}
+function T(str, x, y, size, weight = 700, color = C.white, align = 'right', alpha = 1, shadow = false) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= clamp(alpha); ctx.font = F(weight, size); ctx.fillStyle = color;
+  if (shadow) { ctx.shadowColor = 'rgba(0,10,25,0.75)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 4; }
+  ctx.direction = 'rtl'; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillText(str, x, y); ctx.restore();
+}
+const tw = (str, size, weight = 700) => { ctx.save(); ctx.font = F(weight, size); const m = ctx.measureText(str).width; ctx.restore(); return m; };
+function rise(str, x, y, size, t, t0, weight = 800, color = C.white, align = 'right', shadow = true) {
+  const p = sp(t, t0, TYPE); if (p <= 0) return;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, y - size * 1.2, W, size * 1.55); ctx.clip();
+  T(str, x, y + (1 - p) * size * 1.1, size, weight, color, align, clamp(p * 1.6), shadow); ctx.restore();
+}
+function pill(str, cx, cy, size, p, fill = C.sky, color = C.navy, padX = 0.9) {
+  if (p <= 0) return 0;
+  const w = tw(str, size, 800) + size * padX * 2, h = size * 1.75;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(mix(0.6, 1, p), mix(0.6, 1, p)); ctx.globalAlpha *= clamp(p * 1.5);
+  rr(-w / 2, -h / 2, w, h, h / 2); ctx.fillStyle = fill; ctx.fill(); T(str, 0, size * 0.36, size, 800, color, 'center'); ctx.restore();
+  return w;
+}
+function check(cx, cy, s, p, color = C.sky, lw = 10) { dline([[cx - s * 0.5, cy], [cx - s * 0.12, cy + s * 0.38], [cx + s * 0.55, cy - s * 0.42]], p, color, lw); }
+function icon(kind, cx, cy, s, p, color = C.sky) {
+  const L = (pts) => dline(pts.map(([a, b]) => [cx + a * s, cy + b * s]), p, color, Math.max(3, s * 0.07));
+  const box = (x, y, w, h, r = 0.08) => dbox(cx + x * s, cy + y * s, w * s, h * s, r * s, p, 0, C.panel, color, Math.max(3, s * 0.07));
+  if (kind === 'site') { box(-0.5, -0.38, 1, 0.76); L([[-0.5, -0.18], [0.5, -0.18]]); L([[-0.32, 0.02], [0.05, 0.02]]); L([[-0.32, 0.18], [0.3, 0.18]]); }
+  if (kind === 'truck') { box(-0.52, -0.25, 0.62, 0.42); L([[0.1, -0.08], [0.32, -0.08], [0.5, 0.08], [0.5, 0.17], [0.1, 0.17]]);
+    ctx.save(); ctx.lineWidth = s * 0.07; ctx.strokeStyle = color; ctx.globalAlpha *= clamp(p * 2);
+    for (const x of [-0.3, 0.3]) { ctx.beginPath(); ctx.arc(cx + x * s, cy + 0.27 * s, 0.09 * s, 0, Math.PI * 2 * clamp(p)); ctx.stroke(); } ctx.restore(); }
+  if (kind === 'mega') { L([[-0.45, -0.1], [-0.45, 0.12], [-0.2, 0.12], [0.35, 0.38], [0.35, -0.36], [-0.2, -0.1], [-0.45, -0.1]]); L([[-0.3, 0.12], [-0.22, 0.4]]); L([[0.5, -0.12], [0.5, 0.14]]); }
+  if (kind === 'angry') { box(-0.48, -0.36, 0.96, 0.62, 0.2); L([[-0.2, 0.26], [-0.3, 0.44], [0.0, 0.26]]); L([[-0.26, -0.18], [-0.08, -0.08]]); L([[0.26, -0.18], [0.08, -0.08]]); L([[-0.16, 0.1], [0.0, 0.03], [0.16, 0.1]]); }
+  if (kind === 'box') { L([[-0.45, -0.18], [0, -0.38], [0.45, -0.18], [0.45, 0.28], [0, 0.46], [-0.45, 0.28], [-0.45, -0.18]]); L([[-0.45, -0.18], [0, 0.0], [0.45, -0.18]]); L([[0, 0.0], [0, 0.46]]); }
+  if (kind === 'chart') { L([[-0.48, 0.38], [-0.48, -0.42]]); L([[-0.48, 0.38], [0.5, 0.38]]); L([[-0.36, 0.18], [-0.1, 0.0], [0.08, 0.1], [0.42, -0.3]]); }
+  if (kind === 'shield') { L([[0, -0.46], [0.4, -0.3], [0.36, 0.1], [0, 0.46], [-0.36, 0.1], [-0.4, -0.3], [0, -0.46]]); L([[-0.16, 0.0], [-0.03, 0.14], [0.2, -0.14]]); }
+  if (kind === 'clock') { ctx.save(); ctx.lineWidth = s * 0.07; ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(cx, cy, s * 0.42, 0, Math.PI * 2 * clamp(p)); ctx.stroke(); ctx.restore(); L([[0, -0.24], [0, 0], [0.18, 0.1]]); }
+  if (kind === 'user') { ctx.save(); ctx.lineWidth = s * 0.07; ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(cx, cy - s * 0.16, s * 0.18, 0, Math.PI * 2 * clamp(p)); ctx.stroke(); ctx.restore(); L([[-0.34, 0.42], [-0.3, 0.2], [-0.12, 0.08], [0.12, 0.08], [0.3, 0.2], [0.34, 0.42]]); }
+  if (kind === 'doc') { box(-0.34, -0.44, 0.68, 0.88, 0.06); L([[-0.18, -0.2], [0.18, -0.2]]); L([[-0.18, 0], [0.18, 0]]); L([[-0.18, 0.2], [0.06, 0.2]]); }
+  if (kind === 'key') { ctx.save(); ctx.lineWidth = s * 0.07; ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(cx - s * 0.22, cy, s * 0.18, 0, Math.PI * 2 * clamp(p)); ctx.stroke(); ctx.restore(); L([[-0.04, 0], [0.46, 0], [0.46, 0.16]]); L([[0.3, 0], [0.3, 0.14]]); }
+  if (kind === 'store') { L([[-0.46, -0.1], [-0.38, -0.4], [0.38, -0.4], [0.46, -0.1], [-0.46, -0.1]]); box(-0.4, -0.1, 0.8, 0.52, 0.02); L([[-0.12, 0.42], [-0.12, 0.12], [0.12, 0.12], [0.12, 0.42]]); }
+}
+
+// ---------- images: plates (full frame), blurred plates (built once), cutouts ----------
+function cover(img, zoom = 1, fx = 0.5, fy = 0.5, dx = 0, dy = 0) {
+  const s = Math.max(W / img.width, H / img.height) * zoom, w = img.width * s, h = img.height * s;
+  ctx.drawImage(img, W / 2 - w * fx + dx, H / 2 - h * fy + dy, w, h);
+}
+function bake(img, filter, zoom = 1.08) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.filter = filter; const s = Math.max(W / img.width, H / img.height) * zoom, w = img.width * s, h = img.height * s;
+  g.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); return c;
+}
+// a cutout or card image placed by its centre, with a spring entrance from an offset, a soft drop shadow
+function place(img, cx, cy, w, p, { dx = 0, dy = 120, rot = 0, sc = 0.85, shadow = 0.45, alpha = 1, radius = 0, clipH = null } = {}) {
+  if (p <= 0) return;
+  const h = clipH || w * img.height / img.width;
+  ctx.save(); ctx.translate(cx + (1 - p) * dx, cy + (1 - p) * dy); ctx.rotate(rot * (1 - p)); const s = mix(sc, 1, p); ctx.scale(s, s);
+  ctx.globalAlpha *= clamp(p * 1.4) * alpha;
+  if (shadow > 0) { ctx.shadowColor = `rgba(0,8,20,${shadow})`; ctx.shadowBlur = 50; ctx.shadowOffsetY = 26; }
+  if (radius > 0) { rr(-w / 2, -h / 2, w, h, radius); ctx.save(); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore(); ctx.shadowColor = 'transparent'; ctx.clip(); }
+  ctx.drawImage(img, -w / 2, -h / 2, w, w * img.height / img.width);
+  ctx.restore();
+}
+// a navy scrim behind the Hebrew text column (right side) on photo scenes
+function scrim(a = 0.85, from = 0.42) {
+  const g = ctx.createLinearGradient(W, 0, W * from, 0);
+  g.addColorStop(0, `rgba(0,23,46,${a})`); g.addColorStop(0.55, `rgba(0,23,46,${a * 0.75})`); g.addColorStop(1, 'rgba(0,23,46,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+}
+// white chip that springs in (orders, sales)
+function chip(str, sub, x, y, t, t0, w = 380) {
+  const p = sp(t, t0, POP); if (p <= 0) return;
+  ctx.save(); ctx.translate(x + (1 - p) * 90, y); ctx.globalAlpha *= clamp(p * 1.6);
+  ctx.shadowColor = 'rgba(0,8,20,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+  rr(-w, -46, w, 92, 20); ctx.fillStyle = C.white; ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.beginPath(); ctx.arc(-48, 0, 25, 0, 7); ctx.fillStyle = C.sky; ctx.fill(); check(-48, 1, 24, 1, C.white, 5);
+  T(str, -88, sub ? -2 : 13, 36, 800, C.navy, 'right'); if (sub) T(sub, -88, 30, 24, 500, C.dim, 'right');
+  ctx.restore();
+}
+// a trust popup: white card, sky icon disc, one line; springs up with overshoot
+function trust(str, ic, cx, cy, p, size = 40, sub = null) {
+  if (p <= 0) return;
+  const w = tw(str, size, 800) + 190, h = sub ? size * 3.1 : size * 2.4;
+  ctx.save(); ctx.translate(cx, cy + (1 - p) * 60); ctx.scale(mix(0.7, 1, p), mix(0.7, 1, p)); ctx.globalAlpha *= clamp(p * 1.5);
+  ctx.shadowColor = 'rgba(0,8,20,0.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16;
+  rr(-w / 2, -h / 2, w, h, 26); ctx.fillStyle = C.white; ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.beginPath(); ctx.arc(w / 2 - 62, 0, 38, 0, 7); ctx.fillStyle = C.sky; ctx.fill();
+  icon(ic, w / 2 - 62, 0, 46, 1, C.white);
+  T(str, w / 2 - 118, sub ? -4 : size * 0.36, size, 800, C.navy, 'right');
+  if (sub) T(sub, w / 2 - 118, size * 1.05, size * 0.6, 500, C.dim, 'right');
+  ctx.restore();
+}
+// extra line icons for v6 (same device as icon(): sky strokes that draw on)
+function icon2(kind, cx, cy, s, p, color = C.sky) {
+  const L = (pts) => dline(pts.map(([a, b]) => [cx + a * s, cy + b * s]), p, color, Math.max(3, s * 0.07));
+  const ring = (x, y, r) => { ctx.save(); ctx.lineWidth = Math.max(3, s * 0.07); ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(cx + x * s, cy + y * s, r * s, 0, Math.PI * 2 * clamp(p)); ctx.stroke(); ctx.restore(); };
+  if (kind === 'code') { L([[-0.18, -0.3], [-0.46, 0], [-0.18, 0.3]]); L([[0.18, -0.3], [0.46, 0], [0.18, 0.3]]); L([[0.08, -0.4], [-0.08, 0.4]]); return; }
+  if (kind === 'palette') { ring(0, 0, 0.42); ring(-0.16, -0.16, 0.07); ring(0.12, -0.2, 0.07); ring(0.2, 0.06, 0.07); return; }
+  if (kind === 'ai') { L([[-0.3, -0.3], [0.3, -0.3], [0.3, 0.3], [-0.3, 0.3], [-0.3, -0.3]]);
+    for (const k of [-0.14, 0.14]) { L([[k, -0.3], [k, -0.46]]); L([[k, 0.3], [k, 0.46]]); L([[-0.3, k], [-0.46, k]]); L([[0.3, k], [0.46, k]]); }
+    T('AI', cx, cy + s * 0.12, s * 0.32, 800, color, 'center', clamp(p * 2)); return; }
+  if (kind === 'meet') { ring(-0.2, -0.16, 0.14); ring(0.2, -0.16, 0.14); L([[-0.46, 0.38], [-0.4, 0.14], [-0.2, 0.06], [0, 0.14]]); L([[0, 0.14], [0.2, 0.06], [0.4, 0.14], [0.46, 0.38]]); return; }
+  if (kind === 'plan') { L([[-0.4, -0.36], [0.4, -0.36], [0.4, 0.42], [-0.4, 0.42], [-0.4, -0.36]]); L([[-0.4, -0.16], [0.4, -0.16]]); L([[-0.2, -0.46], [-0.2, -0.26]]); L([[0.2, -0.46], [0.2, -0.26]]); L([[-0.2, 0.12], [-0.04, 0.26], [0.22, -0.02]]); return; }
+  icon(kind, cx, cy, s, p, color);
+}
+function exTag(x, y, p, str = 'דוגמה להמחשה') { pill(str, x, y, 26, p, 'rgba(0,23,46,0.85)', C.ice, 0.7); }
+// a photo card: rounded image with a white rim, springs in
+function photo(img, cx, cy, w, p, opt = {}) {
+  if (p <= 0) return;
+  const h = opt.h || w * img.height / img.width, { dx = 0, dy = 140, rot = 0, tilt = 0, sc = 0.8, fx = 0.5, fy = 0.5 } = opt;
+  ctx.save(); ctx.translate(cx + (1 - p) * dx, cy + (1 - p) * dy); ctx.rotate(rot * (1 - p) + tilt); const s = mix(sc, 1, p); ctx.scale(s, s);
+  ctx.globalAlpha *= clamp(p * 1.4);
+  ctx.shadowColor = 'rgba(0,8,20,0.55)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 28;
+  rr(-w / 2 - 10, -h / 2 - 10, w + 20, h + 20, 28); ctx.fillStyle = C.white; ctx.fill(); ctx.shadowColor = 'transparent';
+  rr(-w / 2, -h / 2, w, h, 20); ctx.clip();
+  const k = Math.max(w / img.width, h / img.height), iw = img.width * k, ih = img.height * k;
+  ctx.drawImage(img, -w / 2 + (w - iw) * fx, -h / 2 + (h - ih) * fy, iw, ih);
+  ctx.restore();
+}
+
+// ---------- 16:9 layout: text column on the right (RX), visuals on the left (LX) ----------
+const RX = 1800, LX = 560, CX = 960;
+function strike(x0, x1, y, p, color = C.sky) { dline([[x0, y], [x1, y - 6]], p, color, 12); }
+function card(x, y, w, h, p, fill = C.white) {   // card with shadow, springs up; caller restores
+  if (p <= 0) return false;
+  ctx.save(); ctx.translate(x, y + (1 - p) * 70); ctx.scale(mix(0.85, 1, p), mix(0.85, 1, p)); ctx.globalAlpha *= clamp(p * 1.5);
+  ctx.shadowColor = 'rgba(0,8,20,0.5)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20; rr(-w / 2, -h / 2, w, h, 34); ctx.fillStyle = fill; ctx.fill(); ctx.shadowColor = 'transparent';
+  return true;
+}
+
+// ---------- scene cuts (word indices of the take) ----------
+const K = { who: 12, stuck: 31, course: 41, generic: 56, three: 71, brand: 85, build: 97, money: 120, days: 144, opt2: 166, office: 180, cta: 195 };
+const CUT = [0, NS(K.who) - 0.06, NS(K.stuck) - 0.08, NS(K.course) - 0.08, NS(K.generic) - 0.08, NS(K.three) - 0.08, NS(K.brand) - 0.1,
+  NS(K.build) - 0.08, NS(K.money) - 0.08, NS(K.days) - 0.08, NS(K.opt2) - 0.08, NS(K.office) - 0.08, NS(K.cta) - 0.08, T_END];
+
+// 1. hook: "looking for easy money overnight? close this video now"
+function sceneHook(t) {
+  rise('כסף קל', CX, 440, 230, t, -0.02, 800, C.white, 'center', false);
+  rise('מהיום למחר?', CX, 620, 130, t, NS(5) - 0.06, 800, C.mist, 'center', false);
+  const p = sp(t, NS(7) - 0.08, SNAP);
+  if (p > 0) {
+    ctx.save(); ctx.translate(CX, 830); ctx.rotate(-0.03); ctx.scale(mix(1.7, 1, p), mix(1.7, 1, p)); ctx.globalAlpha *= clamp(p * 2);
+    const w = tw('תסגור את הסרטון הזה.', 100, 800) + 230; rr(-w / 2, -100, w, 200, 28); ctx.fillStyle = 'rgba(0,23,46,0.7)'; ctx.fill(); ctx.lineWidth = 8; ctx.strokeStyle = C.sky; ctx.stroke();
+    ctx.beginPath(); ctx.arc(w / 2 - 100, 0, 56, 0, 7); ctx.fillStyle = C.sky; ctx.fill();
+    dline([[w / 2 - 126, -26], [w / 2 - 74, 26]], 1, C.navy, 12); dline([[w / 2 - 74, -26], [w / 2 - 126, 26]], 1, C.navy, 12);
+    T('תסגור את הסרטון הזה.', w / 2 - 180, 36, 100, 800, C.white, 'right'); ctx.restore();
+  }
+  T('עכשיו.', CX, 1000, 76, 800, C.sky, 'center', sp(t, NS(11) - 0.05));
+}
+// 2. who it is for: capital, a Shopify store selling abroad, without leaving the job
+function sceneWho(t) {
+  const t0 = CUT[1], q = (t - t0) / (CUT[2] - t0), g = ramp(t, NS(24) - 0.2, 0.5);
+  ctx.save(); ctx.globalAlpha = g; cover(IMG.office, mix(1.05, 1.15, smooth(q)), 0.4, 0.55); ctx.restore();
+  ctx.fillStyle = `rgba(0,23,46,${mix(1, 0.2, g)})`; ctx.fillRect(0, 0, W, H);
+  scrim(0.92, 0.42);
+  rise('אבל אם יש לך', RX, 250, 74, t, t0 + 0.02, 700, C.mist);
+  pill('הון פנוי', 1580, 360, 72, sp(t, NS(16) - 0.06, POP), C.sky);
+  rise('וחנות שופיפיי', RX, 530, 96, t, NS(20) - 0.06, 800, C.white);
+  rise('שמוכרת בחו"ל', RX, 650, 96, t, NS(22) - 0.06, 800, C.sky);
+  photo(IMG.s_balmor, LX, 520, 860, sp(t, NS(21) - 0.1, SOFT) * (1 - ramp(t, NS(24) - 0.15, 0.3)), { dx: -160, dy: 120, tilt: -0.02 });
+  pill('בלי לעזוב את העבודה', 1480, 800, 60, sp(t, NS(24) - 0.06, POP), C.white, C.navy);
+  T('תישאר איתי לדקה.', RX, 960, 66, 800, C.white, 'right', sp(t, NS(28) - 0.05), true);
+}
+// 3. most people get stuck for the same reason
+function sceneStuck(t) {
+  const t0 = CUT[2];
+  ctx.drawImage(BL.desk, 0, 0); ctx.fillStyle = 'rgba(0,23,46,0.72)'; ctx.fillRect(0, 0, W, H);
+  rise('רוב האנשים', CX, 330, 110, t, t0 + 0.02, 800, C.white, 'center', false);
+  rise('נתקעים', CX, 490, 150, t, NS(37) - 0.06, 800, C.sky, 'center', false);
+  rise('מאותה סיבה בדיוק.', CX, 620, 80, t, NS(38) - 0.06, 700, C.mist, 'center', false);
+  const p = ramp(t, NS(33), 1.0) * 0.42;
+  rr(560, 760, 800, 34, 17); ctx.fillStyle = 'rgba(169,190,211,0.25)'; ctx.fill();
+  rr(560 + 800 * (1 - p), 760, 800 * p, 34, 17); ctx.fillStyle = C.sky; ctx.fill();
+  T('חנות אונליין', CX, 860, 46, 700, C.mist, 'center', sp(t, NS(35)));
+}
+// 4. a recorded course: alone in the evening, a whole team's work, burning money on guesses
+function sceneCourse(t) {
+  const t0 = CUT[3], q = (t - t0) / (CUT[4] - t0);
+  cover(IMG.desk, mix(1.05, 1.15, smooth(q)), 0.4, 0.5);
+  scrim(0.92, 0.42);
+  pill('קורס מוקלט', 1590, 250, 64, sp(t, t0 + 0.02, POP), C.ice);
+  rise('לבד, בערב,', RX, 430, 104, t, NS(46) - 0.06, 800, C.white);
+  rise('עבודה של צוות שלם.', RX, 560, 84, t, NS(48) - 0.06, 800, C.sky);
+  for (let i = 0; i < 5; i++) {
+    const ti = NS(52) + i * 0.18, p = sp(t, ti, POP); if (p <= 0) continue;
+    const fall = clamp((t - ti - 0.4) / 1.2), x = 1700 - i * 130, y = 740 + fall * 150;
+    ctx.save(); ctx.globalAlpha *= clamp(p * 1.5) * (1 - fall * 0.85); ctx.translate(x, y); ctx.rotate(fall * (i % 2 ? 0.5 : -0.5));
+    ctx.beginPath(); ctx.arc(0, 0, 52, 0, 7); ctx.fillStyle = C.white; ctx.fill(); T('₪', 0, 22, 60, 800, C.navy, 'center'); ctx.restore();
+  }
+  T('ושורף כסף על ניחושים.', RX, 980, 64, 800, C.white, 'right', sp(t, NS(54) - 0.05), true);
+}
+// 5. a regular ready-made store: a generic site, they disappear: a car frame with no fuel and no wheels
+function sceneGeneric(t) {
+  const t0 = CUT[4], q = (t - t0) / (CUT[5] - t0), ch = sp(t, NS(64) - 0.15, SOFT);
+  ctx.drawImage(BL.chassis, 0, 0); ctx.fillStyle = 'rgba(0,23,46,0.6)'; ctx.fillRect(0, 0, W, H);
+  pill('חנות מוכנה רגילה', 1520, 250, 62, sp(t, t0 + 0.02, POP), C.ice);
+  rise('אתר גנרי,', RX, 440, 110, t, NS(61) - 0.06, 800, C.white);
+  rise('ונעלמים.', RX, 570, 110, t, NS(63) - 0.06, 800, C.mist);
+  for (let i = 0; i < 3; i++) { const g = 1 - ramp(t, NS(63) + i * 0.1, 0.4); if (g <= 0 || t < t0 + 0.3) continue; ctx.save(); ctx.globalAlpha *= g * sp(t, t0 + 0.3 + i * 0.1); icon('user', 1680 - i * 150, 700, 110, 1, C.ice); ctx.restore(); }
+  photo(IMG.chassis, LX, 540, 520, ch, { dx: -160, dy: 140, tilt: -0.02, h: 900, fy: 0.55 });
+  if (ch > 0) { T('שלדה של רכב', RX, 830, 80, 800, C.white, 'right', sp(t, NS(64) - 0.05), true); T('בלי דלק ובלי גלגלים.', RX, 940, 74, 800, C.sky, 'right', sp(t, NS(67) - 0.05), true); }
+}
+// 6. orders come only when a proven product, a serious brand and daily ads work together
+const THREE = [{ w: 77, label: 'מוצר מוכח', ic: 'box' }, { w: 79, label: 'מותג רציני', ic: 'store' }, { w: 81, label: 'פרסום יומיומי', ic: 'mega' }];
+function sceneThree(t) {
+  const t0 = CUT[5];
+  rise('חנות בחו"ל מביאה הזמנות רק כש:', CX, 250, 76, t, t0 + 0.02, 800, C.white, 'center', false);
+  THREE.forEach((c, i) => {
+    const t1 = NS(c.w) - 0.1, p = sp(t, t1, POP); if (p <= 0) return;
+    const x = 1480 - i * 520, y = 560;
+    ctx.save(); ctx.translate(x, y + (1 - p) * 60); ctx.globalAlpha *= clamp(p * 1.5);
+    dbox(-230, -190, 460, 380, 30, ramp(t, t1, 0.35), sp(t, t1 + 0.15, SOFT), C.panel2, C.sky, 4);
+    icon(c.ic, 0, -50, 150, ramp(t, t1 + 0.05, 0.4)); T(c.label, 0, 120, 64, 800, C.white, 'center'); ctx.restore();
+  });
+  const jp = sp(t, NS(83) - 0.08, SNAP);
+  if (jp > 0) { dline([[1480, 770], [1480, 820], [440, 820], [440, 770]], ramp(t, NS(83) - 0.08, 0.35), C.ice, 10); dline([[960, 770], [960, 820]], ramp(t, NS(83), 0.2), C.ice, 10); pill('עובדים יחד', CX, 920, 70, jp, C.sky); }
+}
+// 7. brand: not a course, not a site thrown at you
+function sceneBrand(t) {
+  const t0 = CUT[6], p = sp(t, t0 + 0.14, SOFT), wipe = ramp(t, t0 + 0.14, 0.6), lw = 1000, lh = lw * LOGO.height / LOGO.width;
+  ctx.save(); ctx.translate(CX, 360); ctx.scale(mix(0.9, 1, p), mix(0.9, 1, p));
+  ctx.beginPath(); ctx.rect(-lw / 2 - 20, -lh, (lw + 40) * wipe, lh * 2); ctx.clip(); ctx.drawImage(LOGO, -lw / 2, -lh / 2, lw, lh); ctx.restore();
+  rise('לא מוכרים קורס', CX, 640, 96, t, NS(89) - 0.06, 800, C.white, 'center', false);
+  const w1 = tw('לא מוכרים קורס', 96, 800); strike(CX + w1 / 2 + 20, CX - w1 / 2 - 20, 610, ramp(t, NE(92), 0.25));
+  rise('ולא זורקים עליך אתר.', CX, 800, 88, t, NS(93) - 0.06, 800, C.mist, 'center', false);
+  const w2 = tw('ולא זורקים עליך אתר.', 88, 800); strike(CX + w2 / 2 + 20, CX - w2 / 2 - 20, 772, ramp(t, NE(96), 0.25));
+  const f = 1 - ramp(t, t0, 0.22); if (f > 0) { ctx.fillStyle = `rgba(255,255,255,${0.85 * f})`; ctx.fillRect(0, 0, W, H); }
+}
+// 8. within 30 days: a product already selling abroad, a Shopify brand in your name, suppliers with no stock up front
+function sceneBuild(t) {
+  const t0 = CUT[7];
+  ctx.drawImage(BL.team, 0, 0); ctx.fillStyle = 'rgba(0,23,46,0.68)'; ctx.fillRect(0, 0, W, H);
+  const dp = sp(t, t0 + 0.02, SNAP);
+  if (dp > 0) { ctx.save(); ctx.translate(1560, 200); ctx.scale(mix(1.5, 1, dp), mix(1.5, 1, dp)); ctx.globalAlpha *= clamp(dp * 2); rr(-250, -66, 500, 132, 66); ctx.fillStyle = C.sky; ctx.fill(); T('תוך 30 יום', 0, 26, 72, 800, C.navy, 'center'); ctx.restore(); }
+  const steps = [{ w: 102, head: 'מוצר שכבר נמכר חזק', sub: 'בחו"ל' }, { w: 108, head: 'מותג שופיפיי', sub: 'על השם שלך' }, { w: 114, head: 'ספקים', sub: 'בלי לקנות מלאי מראש' }];
+  steps.forEach((s, i) => {
+    const t1 = NS(s.w) - 0.1, p = sp(t, t1, POP); if (p <= 0) return;
+    const y = 420 + i * 180;
+    ctx.save(); ctx.globalAlpha *= clamp(p * 1.5); ctx.translate((1 - p) * 60, 0);
+    ctx.beginPath(); ctx.arc(RX - 36, y - 24, 36, 0, 7); ctx.fillStyle = C.sky; ctx.fill(); check(RX - 36, y - 23, 32, ramp(t, t1 + 0.1, 0.25), C.navy, 7);
+    T(s.head, RX - 100, y, 70, 800, C.white, 'right'); T(s.sub, RX - 100, y + 62, 46, 700, C.ice, 'right'); ctx.restore();
+  });
+  const v1 = sp(t, NS(103) - 0.1, SOFT), v2 = sp(t, NS(108) - 0.1, SOFT), v3 = sp(t, NS(114) - 0.1, SOFT);
+  ['luma', 'beardawake', 'hush'].forEach((k, i) => photo(IMG['s_' + k], LX + (i - 1) * 50, 520 - i * 12, 780, v1 * (1 - v2), { dx: -160, dy: 120, tilt: (i - 1) * 0.04, sc: 0.8 }));
+  if (v1 > 0 && v2 < 1) T('חנויות שהצוות שלנו בנה במסלול החנויות', LX, 900, 30, 500, C.mist, 'center', v1 * (1 - v2));
+  place(IMG.storeCut, LX, 560, 1000, v2 * (1 - v3), { dy: 200, sc: 0.8, shadow: 0.55 });
+  if (v2 > 0 && v3 < 1) exTag(LX, 930, v2 * (1 - v3), 'חנות לדוגמה');
+  photo(IMG.packing, LX, 540, 820, v3, { dx: -160, dy: 120, tilt: 0.02 });
+  if (v3 > 0) exTag(LX, 930, v3, 'להמחשה');
+}
+// 9. the money goes straight to your account; the team runs ads and service for a year; you learn until you run it alone
+function sceneMoney(t) {
+  const t0 = CUT[8];
+  ctx.drawImage(BL.team, 0, 0); ctx.fillStyle = 'rgba(0,23,46,0.74)'; ctx.fillRect(0, 0, W, H);
+  if (card(LX, 300, 820, 200, sp(t, t0 + 0.02, POP))) {
+    ctx.beginPath(); ctx.arc(320, 0, 56, 0, 7); ctx.fillStyle = C.sky; ctx.fill(); icon('key', 320, 0, 64, 1, C.white);
+    T('הכסף נכנס ישר', 230, -10, 60, 800, C.navy, 'right'); T('לחשבון שלך', 230, 60, 52, 700, C.sky, 'right'); ctx.restore();
+  }
+  rise('והצוות מנהל', RX, 280, 84, t, NS(125) - 0.06, 800, C.white);
+  pill('פרסום', 1620, 400, 60, sp(t, NS(128) - 0.06, POP), C.sky);
+  pill('שירות', 1330, 400, 60, sp(t, NS(129) - 0.06, POP), C.ice);
+  const mp = ramp(t, NS(130) - 0.05, 0.7);
+  for (let m = 0; m < 12; m++) { const x = 1800 - m * 70, on = mp * 12 > m; dbox(x - 58, 500, 58, 58, 12, 1, on ? 1 : 0.25, on ? C.sky : C.panel2, C.sky, 2); }
+  T('שנה שלמה', RX, 650, 72, 800, C.white, 'right', sp(t, NS(130) - 0.05));
+  rise('ואתה לומד על העסק החי', LX + 360, 700, 60, t, NS(132) - 0.06, 700, C.mist);
+  const lp = ramp(t, NS(134), NE(143) - NS(134));
+  rr(160, 780, 1600, 34, 17); ctx.fillStyle = 'rgba(169,190,211,0.25)'; ctx.fill();
+  rr(160 + 1600 * (1 - lp), 780, 1600 * lp, 34, 17); ctx.fillStyle = C.sky; ctx.fill();
+  T('עד שאתה שולט בו לבד.', CX, 930, 70, 800, C.white, 'center', sp(t, NS(139) - 0.05), true);
+}
+// 10. 90 days will pass anyway: two options; option 1, close the page and stay in the same place
+function sceneDays(t) {
+  const t0 = CUT[9], n = Math.round(90 * (1 - ramp(t, NS(154), NE(165) - NS(154))));
+  T('90 יום מהיום יעברו בכל מקרה.', CX, 230, 80, 800, C.white, 'center', sp(t, t0));
+  T('שתי אפשרויות:', CX, 350, 66, 800, C.sky, 'center', sp(t, NS(150) - 0.05));
+  if (card(1260, 640, 900, 360, sp(t, NS(154) - 0.08, POP), '#1C2A38')) {
+    T('1', 380, -80, 90, 800, C.mist, 'center');
+    T('לסגור את הדף', 300, -70, 66, 800, C.white, 'right');
+    T('ובעוד 3 חודשים', 300, 30, 56, 700, C.mist, 'right');
+    T('בדיוק באותו מקום.', 300, 110, 56, 700, C.mist, 'right', sp(t, NS(163) - 0.05)); ctx.restore();
+  }
+  if (t > t0 + 0.2) { ctx.save(); ctx.globalAlpha *= sp(t, t0 + 0.2); ctx.direction = 'ltr'; ctx.textAlign = 'center'; ctx.font = F(800, 220); ctx.fillStyle = C.ice; ctx.fillText(String(n), 440, 690); ctx.restore(); T('ימים', 440, 790, 46, 700, C.mist, 'center', sp(t, t0 + 0.3)); }
+}
+// 11. option 2: four half-minute questions, a fit call with no commitment
+function sceneOpt2(t) {
+  const t0 = CUT[10];
+  pill('אפשרות 2', 1600, 220, 60, sp(t, t0 + 0.02, POP), C.sky);
+  if (card(LX + 20, 540, 820, 640, sp(t, t0 + 0.1, SOFT))) {
+    T('4 שאלות', 0, -200, 96, 800, C.navy, 'center'); T('חצי דקה', 0, -120, 48, 700, C.dim, 'center');
+    for (let i = 0; i < 4; i++) {
+      const tt = NS(170) + i * 0.3, on = sp(t, tt, POP), y = -30 + i * 80;
+      rr(-330, y - 30, 660, 60, 30); ctx.fillStyle = on > 0.5 ? '#EAF6FD' : '#F3F6F9'; ctx.fill();
+      ctx.beginPath(); ctx.arc(290, y, 22, 0, 7); ctx.fillStyle = on > 0.05 ? C.sky : '#D6DFE8'; ctx.fill(); if (on > 0.05) check(290, y + 1, 22, ramp(t, tt, 0.2), C.white, 5);
+      T(`שאלה ${i + 1}`, 240, y + 14, 38, 700, C.navy, 'right');
+    }
+    ctx.restore();
+  }
+  rise('לענות עכשיו', RX, 430, 96, t, NS(167) - 0.06, 800, C.white);
+  rise('ולתאם שיחת התאמה', RX, 560, 80, t, NS(175) - 0.06, 800, C.sky);
+  pill('בלי התחייבות', 1560, 700, 60, sp(t, NS(178) - 0.06, POP), C.ice);
+}
+// 12. if there is a fit: a meeting at our office in Rehovot, everything open, all the data and costs
+function sceneOffice(t) {
+  const t0 = CUT[11], q = (t - t0) / (CUT[12] - t0);
+  ctx.drawImage(BL.team, 0, 0); ctx.fillStyle = 'rgba(0,23,46,0.6)'; ctx.fillRect(0, 0, W, H);
+  photo(IMG.team, 470, 520, 700, sp(t, t0 + 0.02, SOFT), { dx: -160, dy: 120, tilt: -0.02 });
+  rise('אם יש חיבור,', RX, 260, 72, t, t0 + 0.02, 700, C.mist);
+  rise('ניפגש במשרד שלנו.', RX, 420, 86, t, NS(183) - 0.06, 800, C.sky);
+  pill('הכל בשקיפות', 1560, 680, 58, sp(t, NS(189) - 0.06, POP), C.white, C.navy);
+  pill('כל הנתונים והעלויות', 1480, 800, 58, sp(t, NS(193) - 0.06, POP), C.sky);
+}
+// 13. CTA
+function sceneCTA(t) {
+  const t0 = CUT[12], lw = 640, lh = lw * LOGO.height / LOGO.width, lp = sp(t, t0, SOFT);
+  ctx.save(); ctx.globalAlpha *= clamp(lp * 1.4); ctx.drawImage(LOGO, CX - lw / 2, 130 + (1 - lp) * 30, lw, lh); ctx.restore();
+  rise('תלחץ עכשיו למטה', CX, 480, 116, t, t0 + 0.02, 800, C.white, 'center', false);
+  rise('ונבדוק אם זה מתאים לך.', CX, 610, 84, t, NS(198) - 0.06, 800, C.sky, 'center', false);
+  const bp = sp(t, NS(196) - 0.1, POP), bounce = Math.max(0, Math.sin((t - NS(197)) * 5)) * 12 * clamp((t - NS(197)) * 3);
+  pill('לבדיקת התאמה', CX, 770 - bounce * 0.3, 64, bp);
+  if (bp > 0) { const ay = 860 + bounce; dline([[CX, ay], [CX, ay + 120]], ramp(t, NS(197), 0.3), C.sky, 12); dline([[CX - 50, ay + 70], [CX, ay + 124], [CX + 50, ay + 70]], ramp(t, NS(197) + 0.15, 0.25), C.sky, 12); }
+}
+const SCENES = [sceneHook, sceneWho, sceneStuck, sceneCourse, sceneGeneric, sceneThree, sceneBrand, sceneBuild, sceneMoney, sceneDays, sceneOpt2, sceneOffice, sceneCTA];
+
+// ---------- camera ----------
+const PUNCH = [[0, 0.12], [NS(7), 0.06], [NS(16), 0.04], [NS(37), 0.05], [NS(52), 0.03], [NS(64), 0.05], [NS(83), 0.05], [NE(92), 0.04], [NS(97), 0.05], [NS(130), 0.04], [NS(144), 0.05], [NS(170), 0.03], [NS(183), 0.04], [NS(196), 0.04]];
+const SHAKE = [NS(7), NS(64), NS(83), NS(97)];
+const WHIP = new Set([2, 3, 4, 5, 8, 9, 11, 12]);
+function camera(t) {
+  let z = 1;
+  for (const [t0, a] of PUNCH) { const d = t - t0; if (d >= 0 && d < 1.2) z += a * Math.exp(-d * 4.5) * (t0 === 0 ? 1 : Math.min(1, d * 18)); }
+  let x = 0, y = 0;
+  for (const t0 of SHAKE) { const d = t - t0; if (d >= 0 && d < 0.45) { const a = 12 * Math.exp(-d * 9); x += a * Math.sin(d * 71); y += a * Math.cos(d * 53); } }
+  return { z, x, y };
+}
+function ground(t) {
+  ctx.fillStyle = C.navy; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(1300, 420, 50, 1300, 420, 1100); g.addColorStop(0, 'rgba(0,164,240,0.10)'); g.addColorStop(1, 'rgba(0,164,240,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = 'rgba(125,206,244,0.07)'; const off = (t * 6) % 60;
+  for (let yy = -60; yy < H + 60; yy += 60) for (let xx = -60; xx < W + 60; xx += 60) ctx.fillRect(xx + off, yy + off * 0.5, 3, 3);
+  ctx.restore();
+}
+
+// ---------- sound cues ----------
+const ev = [];
+const add = (t, kind) => ev.push({ t, kind });
+CUT.slice(1, -1).forEach((c, i) => add(c - 0.12, WHIP.has(i + 1) ? 'whip' : 'cut'));
+add(0, 'hook'); add(NS(7) - 0.08, 'stamp'); add(NS(16) - 0.06, 'pop'); add(NS(21) - 0.1, 'swoosh'); add(NS(24) - 0.06, 'pop');
+add(NS(37) - 0.06, 'accent'); add(CUT[3] + 0.02, 'pop'); for (let i = 0; i < 5; i++) add(NS(52) + i * 0.18, 'tick');
+add(CUT[4] + 0.02, 'pop'); add(NS(63), 'drain'); add(NS(64) - 0.15, 'stamp');
+THREE.forEach((c) => add(NS(c.w) - 0.1, 'card')); add(NS(83) - 0.08, 'stamp');
+add(NS(K.brand) - 0.7, 'riser'); add(CUT[6], 'brand'); add(NE(92), 'strike'); add(NE(96), 'strike');
+add(CUT[7] + 0.02, 'stamp'); [102, 108, 114].forEach((i) => add(NS(i) - 0.1, 'tick')); [103, 108, 114].forEach((i) => add(NS(i) - 0.1, 'swoosh'));
+add(CUT[8] + 0.02, 'chip'); add(NS(128) - 0.06, 'pop'); add(NS(129) - 0.06, 'pop'); add(NS(130) - 0.05, 'ticks');
+add(CUT[9] + 0.3, 'accent'); add(NS(150) - 0.05, 'accent'); add(NS(154) - 0.08, 'card'); add(NS(154), 'drain');
+add(CUT[10] + 0.02, 'pop'); for (let i = 0; i < 4; i++) add(NS(170) + i * 0.3, 'tick'); add(NS(178) - 0.06, 'trust');
+add(CUT[11] + 0.02, 'swoosh'); add(NS(183) - 0.06, 'accent'); add(NS(189) - 0.06, 'pop'); add(NS(193) - 0.06, 'pop');
+add(CUT[12], 'brand2'); add(NS(196) - 0.1, 'button');
+window.EVENTS = ev.sort((a, b) => a.t - b.t);
+window.CUES = { cuts: CUT, vo_end: VO_END, end: T_END };
+
+function drawScene(k, t, dx, blur) {
+  const cam = camera(t);
+  ctx.save();
+  if (blur > 0.5) ctx.filter = `blur(${blur.toFixed(1)}px)`;
+  ctx.translate(960 + cam.x + dx, 540 + cam.y); ctx.scale(cam.z, cam.z); ctx.translate(-960, -540);
+  ground(t); SCENES[k](t);
+  ctx.restore();
+}
+function seek(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.filter = 'none';
+  let k = 0; while (k < CUT.length - 2 && t >= CUT[k + 1]) k++;
+  const a = CUT[k], b = CUT[k + 1], HW = 0.13;
+  if (k + 1 < SCENES.length && WHIP.has(k + 1) && t > b - HW) { const p = smooth((t - (b - HW)) / HW); drawScene(k, t, -p * 700, p * 26); }
+  else if (k > 0 && WHIP.has(k) && t < a + HW) { const p = 1 - smooth((t - a) / HW); drawScene(k, t, p * 700, p * 26); }
+  else drawScene(k, t, 0, 0);
+  if (k >= 7 && k < SCENES.length - 1) { ctx.save(); ctx.globalAlpha = 0.9; ctx.drawImage(MARK, 60, 980, 68, 52); ctx.restore(); }
+}
+
+await Promise.all(['400', '500', '700', '800'].map((w) => document.fonts.load(F(w, 20), 'אבג abc 123 ✓ ₪')));
+const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+const [LOGO, MARK] = await Promise.all([load('assets/brand/logo.png'), load('assets/brand/mark.png')]);
+const FILES = { desk: 'img/pain_desk.png', chassis: 'img/chassis.png', office: 'img/office_phone.png', team: 'site/team.png', storeCut: 'img/store_laptop_cut.png', packing: 'img/packing.png' };
+['balmor', 'luma', 'beardawake', 'hush'].forEach((k) => { FILES['s_' + k] = `site/${k}.png`; });
+const IMG = Object.fromEntries(await Promise.all(Object.entries(FILES).map(async ([k, f]) => [k, await load('assets/' + f)])));
+const BL = { desk: bake(IMG.desk, 'blur(14px) brightness(0.55)'), chassis: bake(IMG.chassis, 'blur(18px) brightness(0.5)'), team: bake(IMG.team, 'blur(16px) brightness(0.55)') };
+window.DURATION = T_END;
+window.seek = seek;
+seek(0);
+</script>
+</body>
+</html>
